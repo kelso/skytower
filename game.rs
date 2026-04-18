@@ -1,0 +1,200 @@
+use macroquad::prelude::*;
+
+const SCREEN_W: f32 = 480.0;
+const SCREEN_H: f32 = 720.0;
+
+const PLAYER_W: f32 = 32.0;
+const PLAYER_H: f32 = 32.0;
+const MOVE_SPEED: f32 = 260.0;
+const JUMP_VEL: f32 = -520.0;
+const GRAVITY: f32 = 1400.0;
+
+const PLATFORM_W: f32 = 80.0;
+const PLATFORM_H: f32 = 14.0;
+
+const SCROLL_SPEED: f32 = 80.0;
+const SCROLL_ACCEL: f32 = 2.0;
+
+struct Player {
+    pos: Vec2,
+    vel: Vec2,
+    on_ground: bool,
+}
+
+struct Platform {
+    pos: Vec2,
+}
+
+struct Game {
+    player: Player,
+    platforms: Vec<Platform>,
+    scroll_y: f32,
+    scroll_speed: f32,
+    highest_platform_y: f32,
+    game_over: bool,
+    score: i32,
+}
+
+impl Game {
+    fn new() -> Self {
+        let mut platforms = vec![Platform {
+            pos: vec2(SCREEN_W / 2.0 - PLATFORM_W / 2.0, SCREEN_H - 100.0),
+        }];
+
+        let mut y = SCREEN_H - 180.0;
+        while y > -400.0 {
+            let x = rand::gen_range(0.0, SCREEN_W - PLATFORM_W);
+            platforms.push(Platform { pos: vec2(x, y) });
+            y -= rand::gen_range(70.0, 110.0);
+        }
+
+        let highest = platforms.iter().map(|p| p.pos.y).fold(f32::INFINITY, f32::min);
+
+        Self {
+            player: Player {
+                pos: vec2(SCREEN_W / 2.0 - PLAYER_W / 2.0, SCREEN_H - 140.0),
+                vel: vec2(0.0, 0.0),
+                on_ground: false,
+            },
+            platforms,
+            scroll_y: 0.0,
+            scroll_speed: SCROLL_SPEED,
+            highest_platform_y: highest,
+            game_over: false,
+            score: 0,
+        }
+    }
+
+    fn update(&mut self, dt: f32) {
+        if self.game_over {
+            if is_key_pressed(KeyCode::R) {
+                *self = Game::new();
+            }
+            return;
+        }
+
+        if is_key_down(KeyCode::Left) {
+            self.player.vel.x = -MOVE_SPEED;
+        } else if is_key_down(KeyCode::Right) {
+            self.player.vel.x = MOVE_SPEED;
+        } else {
+            self.player.vel.x = 0.0;
+        }
+
+        if is_key_pressed(KeyCode::Space) && self.player.on_ground {
+            self.player.vel.y = JUMP_VEL;
+            self.player.on_ground = false;
+        }
+
+        self.player.vel.y += GRAVITY * dt;
+        let prev_y = self.player.pos.y;
+        self.player.pos.x += self.player.vel.x * dt;
+        self.player.pos.y += self.player.vel.y * dt;
+
+        if self.player.pos.x < 0.0 {
+            self.player.pos.x = 0.0;
+        }
+        if self.player.pos.x + PLAYER_W > SCREEN_W {
+            self.player.pos.x = SCREEN_W - PLAYER_W;
+        }
+
+        self.player.on_ground = false;
+        if self.player.vel.y > 0.0 {
+            let prev_bottom = prev_y + PLAYER_H;
+            let curr_bottom = self.player.pos.y + PLAYER_H;
+            for plat in &self.platforms {
+                let top = plat.pos.y;
+                let left = plat.pos.x;
+                let right = plat.pos.x + PLATFORM_W;
+                let p_right = self.player.pos.x + PLAYER_W;
+                if p_right > left
+                    && self.player.pos.x < right
+                    && prev_bottom <= top
+                    && curr_bottom >= top
+                {
+                    self.player.pos.y = top - PLAYER_H;
+                    self.player.vel.y = 0.0;
+                    self.player.on_ground = true;
+                    break;
+                }
+            }
+        }
+
+        self.scroll_speed += SCROLL_ACCEL * dt;
+        self.scroll_y -= self.scroll_speed * dt;
+
+        let screen_bottom_world = self.scroll_y + SCREEN_H;
+        if self.player.pos.y >= screen_bottom_world {
+            self.game_over = true;
+        }
+
+        self.platforms.retain(|p| p.pos.y < self.scroll_y + SCREEN_H + 50.0);
+
+        while self.highest_platform_y > self.scroll_y - 200.0 {
+            let new_y = self.highest_platform_y - rand::gen_range(70.0, 110.0);
+            let x = rand::gen_range(0.0, SCREEN_W - PLATFORM_W);
+            self.platforms.push(Platform { pos: vec2(x, new_y) });
+            self.highest_platform_y = new_y;
+        }
+
+        self.score = (-self.scroll_y) as i32;
+    }
+
+    fn draw(&self) {
+        clear_background(Color::from_rgba(30, 30, 50, 255));
+
+        for plat in &self.platforms {
+            let screen_y = plat.pos.y - self.scroll_y;
+            if screen_y > -PLATFORM_H && screen_y < SCREEN_H {
+                draw_rectangle(plat.pos.x, screen_y, PLATFORM_W, PLATFORM_H, GREEN);
+            }
+        }
+
+        let player_screen_y = self.player.pos.y - self.scroll_y;
+        draw_rectangle(self.player.pos.x, player_screen_y, PLAYER_W, PLAYER_H, YELLOW);
+
+        draw_text(&format!("Skóre: {}", self.score), 10.0, 24.0, 28.0, WHITE);
+
+        if self.game_over {
+            let text = "GAME OVER";
+            let size = measure_text(text, None, 48, 1.0);
+            draw_text(
+                text,
+                SCREEN_W / 2.0 - size.width / 2.0,
+                SCREEN_H / 2.0,
+                48.0,
+                RED,
+            );
+            let hint = "Stlac R pre restart";
+            let hsize = measure_text(hint, None, 24, 1.0);
+            draw_text(
+                hint,
+                SCREEN_W / 2.0 - hsize.width / 2.0,
+                SCREEN_H / 2.0 + 40.0,
+                24.0,
+                WHITE,
+            );
+        }
+    }
+}
+
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "Plosinovka".to_owned(),
+        window_width: SCREEN_W as i32,
+        window_height: SCREEN_H as i32,
+        window_resizable: false,
+        ..Default::default()
+    }
+}
+
+#[macroquad::main(window_conf)]
+async fn main() {
+    let mut game = Game::new();
+    loop {
+        let dt = get_frame_time();
+        game.update(dt);
+        game.draw();
+        next_frame().await;
+    }
+}
