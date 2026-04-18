@@ -4,13 +4,22 @@ A vertical climbing platformer. Jump upward from platform to platform — if the
 
 ## Controls
 - `←` / `→` — move
-- `Space` — jump
+- `Space` — jump (hold to auto-jump on every landing)
 - `R` — restart (after game over)
 
 ## Run
 ```
 cargo run --release
 ```
+
+## Audio assets
+
+The game expects three WAV files in `assets/`:
+- `jump.wav` — jump sound effect
+- `gameover.wav` — game over sound effect
+- `music.wav` — looping background music
+
+These can be (re)generated with the helper scripts in `scripts/`. See `scripts/README.md` for details.
 
 ## Build modes: `cargo run` vs `cargo run --release`
 
