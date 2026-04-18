@@ -1,4 +1,4 @@
-use macroquad::audio::{Sound, load_sound, play_sound_once};
+use macroquad::audio::{PlaySoundParams, Sound, load_sound, play_sound, play_sound_once};
 use macroquad::prelude::*;
 
 #[derive(Clone)]
@@ -227,6 +227,14 @@ async fn main() {
         jump: load_sound("assets/jump.wav").await.unwrap(),
         gameover: load_sound("assets/gameover.wav").await.unwrap(),
     };
+    let music = load_sound("assets/music.wav").await.unwrap();
+    play_sound(
+        &music,
+        PlaySoundParams {
+            looped: true,
+            volume: 0.35,
+        },
+    );
     let mut game = Game::new(sounds);
     loop {
         let dt = get_frame_time();
