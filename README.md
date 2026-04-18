@@ -6,7 +6,7 @@ Built in [Rust](https://www.rust-lang.org/) on top of the [macroquad](https://gi
 
 ## Gameplay
 
-<video src="docs/gameplay.mp4" autoplay loop muted playsinline width="480"></video>
+https://github.com/user-attachments/assets/92fd1da1-ca19-4a03-b13f-e233c59d1567
 
 ## Controls
 - `←` / `→` — move
