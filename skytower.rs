@@ -1,4 +1,11 @@
+use macroquad::audio::{Sound, load_sound, play_sound_once};
 use macroquad::prelude::*;
+
+#[derive(Clone)]
+struct Sounds {
+    jump: Sound,
+    gameover: Sound,
+}
 
 const SCREEN_W: f32 = 480.0;
 const SCREEN_H: f32 = 720.0;
@@ -38,10 +45,11 @@ struct Game {
     highest_platform_x: f32,
     game_over: bool,
     score: i32,
+    sounds: Sounds,
 }
 
 impl Game {
-    fn new() -> Self {
+    fn new(sounds: Sounds) -> Self {
         let start_x = SCREEN_W / 2.0 - PLATFORM_W / 2.0;
         let mut platforms = vec![Platform {
             pos: vec2(start_x, SCREEN_H - 100.0),
@@ -76,13 +84,14 @@ impl Game {
             highest_platform_x: highest_x,
             game_over: false,
             score: 0,
+            sounds,
         }
     }
 
     fn update(&mut self, dt: f32) {
         if self.game_over {
             if is_key_pressed(KeyCode::R) {
-                *self = Game::new();
+                *self = Game::new(self.sounds.clone());
             }
             return;
         }
@@ -98,6 +107,7 @@ impl Game {
         if is_key_pressed(KeyCode::Space) && self.player.on_ground {
             self.player.vel.y = JUMP_VEL;
             self.player.on_ground = false;
+            play_sound_once(&self.sounds.jump);
         }
 
         self.player.vel.y += GRAVITY * dt;
@@ -140,6 +150,7 @@ impl Game {
         let screen_bottom_world = self.scroll_y + SCREEN_H;
         if self.player.pos.y >= screen_bottom_world {
             self.game_over = true;
+            play_sound_once(&self.sounds.gameover);
         }
 
         self.platforms.retain(|p| p.pos.y < self.scroll_y + SCREEN_H + 50.0);
@@ -212,7 +223,11 @@ fn window_conf() -> Conf {
 
 #[macroquad::main(window_conf)]
 async fn main() {
-    let mut game = Game::new();
+    let sounds = Sounds {
+        jump: load_sound("assets/jump.wav").await.unwrap(),
+        gameover: load_sound("assets/gameover.wav").await.unwrap(),
+    };
+    let mut game = Game::new(sounds);
     loop {
         let dt = get_frame_time();
         game.update(dt);

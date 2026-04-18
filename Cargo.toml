@@ -8,4 +8,4 @@ name = "skytower"
 path = "skytower.rs"
 
 [dependencies]
-macroquad = "0.4"
+macroquad = { version = "0.4", features = ["audio"] }
