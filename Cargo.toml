@@ -1,11 +1,11 @@
 [package]
-name = "game"
+name = "skytower"
 version = "0.1.0"
 edition = "2021"
 
 [[bin]]
-name = "game"
-path = "game.rs"
+name = "skytower"
+path = "skytower.rs"
 
 [dependencies]
 macroquad = "0.4"

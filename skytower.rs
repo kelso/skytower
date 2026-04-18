@@ -12,6 +12,10 @@ const GRAVITY: f32 = 1400.0;
 const PLATFORM_W: f32 = 80.0;
 const PLATFORM_H: f32 = 14.0;
 
+const MIN_V_GAP: f32 = 55.0;
+const MAX_V_GAP: f32 = 85.0;
+const MAX_H_GAP: f32 = 140.0;
+
 const SCROLL_SPEED: f32 = 80.0;
 const SCROLL_ACCEL: f32 = 2.0;
 
@@ -31,24 +35,33 @@ struct Game {
     scroll_y: f32,
     scroll_speed: f32,
     highest_platform_y: f32,
+    highest_platform_x: f32,
     game_over: bool,
     score: i32,
 }
 
 impl Game {
     fn new() -> Self {
+        let start_x = SCREEN_W / 2.0 - PLATFORM_W / 2.0;
         let mut platforms = vec![Platform {
-            pos: vec2(SCREEN_W / 2.0 - PLATFORM_W / 2.0, SCREEN_H - 100.0),
+            pos: vec2(start_x, SCREEN_H - 100.0),
         }];
 
-        let mut y = SCREEN_H - 180.0;
+        let mut last_x = start_x;
+        let mut y = SCREEN_H - 100.0;
         while y > -400.0 {
-            let x = rand::gen_range(0.0, SCREEN_W - PLATFORM_W);
+            y -= rand::gen_range(MIN_V_GAP, MAX_V_GAP);
+            let (min_x, max_x) = reachable_x_range(last_x);
+            let x = rand::gen_range(min_x, max_x);
             platforms.push(Platform { pos: vec2(x, y) });
-            y -= rand::gen_range(70.0, 110.0);
+            last_x = x;
         }
 
-        let highest = platforms.iter().map(|p| p.pos.y).fold(f32::INFINITY, f32::min);
+        let (highest_y, highest_x) = platforms
+            .iter()
+            .min_by(|a, b| a.pos.y.partial_cmp(&b.pos.y).unwrap())
+            .map(|p| (p.pos.y, p.pos.x))
+            .unwrap();
 
         Self {
             player: Player {
@@ -59,7 +72,8 @@ impl Game {
             platforms,
             scroll_y: 0.0,
             scroll_speed: SCROLL_SPEED,
-            highest_platform_y: highest,
+            highest_platform_y: highest_y,
+            highest_platform_x: highest_x,
             game_over: false,
             score: 0,
         }
@@ -131,10 +145,12 @@ impl Game {
         self.platforms.retain(|p| p.pos.y < self.scroll_y + SCREEN_H + 50.0);
 
         while self.highest_platform_y > self.scroll_y - 200.0 {
-            let new_y = self.highest_platform_y - rand::gen_range(70.0, 110.0);
-            let x = rand::gen_range(0.0, SCREEN_W - PLATFORM_W);
-            self.platforms.push(Platform { pos: vec2(x, new_y) });
+            let new_y = self.highest_platform_y - rand::gen_range(MIN_V_GAP, MAX_V_GAP);
+            let (min_x, max_x) = reachable_x_range(self.highest_platform_x);
+            let new_x = rand::gen_range(min_x, max_x);
+            self.platforms.push(Platform { pos: vec2(new_x, new_y) });
             self.highest_platform_y = new_y;
+            self.highest_platform_x = new_x;
         }
 
         self.score = (-self.scroll_y) as i32;
@@ -178,9 +194,15 @@ impl Game {
     }
 }
 
+fn reachable_x_range(prev_x: f32) -> (f32, f32) {
+    let min_x = (prev_x - MAX_H_GAP).max(0.0);
+    let max_x = (prev_x + MAX_H_GAP).min(SCREEN_W - PLATFORM_W);
+    (min_x, max_x)
+}
+
 fn window_conf() -> Conf {
     Conf {
-        window_title: "Plosinovka".to_owned(),
+        window_title: "Skytower".to_owned(),
         window_width: SCREEN_W as i32,
         window_height: SCREEN_H as i32,
         window_resizable: false,
