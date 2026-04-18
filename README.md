@@ -2,6 +2,8 @@
 
 A vertical climbing platformer. Jump upward from platform to platform — if the bottom of the screen catches up to you, you lose.
 
+Built in [Rust](https://www.rust-lang.org/) on top of the [macroquad](https://github.com/not-fl3/macroquad) game library. This is an experimental project — a playground for exploring 2D game development in Rust, not a polished product.
+
 ## Gameplay
 
 <video src="docs/gameplay.mp4" autoplay loop muted playsinline width="480"></video>
