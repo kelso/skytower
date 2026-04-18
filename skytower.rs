@@ -104,7 +104,7 @@ impl Game {
             self.player.vel.x = 0.0;
         }
 
-        if is_key_pressed(KeyCode::Space) && self.player.on_ground {
+        if is_key_down(KeyCode::Space) && self.player.on_ground {
             self.player.vel.y = JUMP_VEL;
             self.player.on_ground = false;
             play_sound_once(&self.sounds.jump);
