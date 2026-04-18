@@ -2,6 +2,10 @@
 
 A vertical climbing platformer. Jump upward from platform to platform — if the bottom of the screen catches up to you, you lose.
 
+## Gameplay
+
+<video src="docs/gameplay.mp4" autoplay loop muted playsinline width="480"></video>
+
 ## Controls
 - `←` / `→` — move
 - `Space` — jump (hold to auto-jump on every landing)
