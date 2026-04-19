@@ -27,6 +27,24 @@ def jump_sound():
         samples.append(s)
     return samples
 
+def megajump_sound():
+    dur = 0.32
+    n = int(SR * dur)
+    samples = []
+    for i in range(n):
+        t = i / SR
+        p = t / dur
+        base = 260 + 1400 * p
+        vib = 1.0 + 0.06 * math.sin(2 * math.pi * 18 * t)
+        freq = base * vib
+        square = 1.0 if math.sin(2 * math.pi * freq * t) >= 0 else -1.0
+        saw = 2.0 * ((freq * t) % 1.0) - 1.0
+        noise = (2.0 * ((i * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) - 1.0
+        env = math.sin(math.pi * p) ** 0.6
+        s = 0.45 * (0.55 * square + 0.35 * saw + 0.10 * noise) * env
+        samples.append(s)
+    return samples
+
 def gameover_sound():
     dur = 0.8
     n = int(SR * dur)
@@ -40,5 +58,6 @@ def gameover_sound():
     return samples
 
 write_wav(os.path.join(ASSETS, 'jump.wav'), jump_sound())
+write_wav(os.path.join(ASSETS, 'megajump.wav'), megajump_sound())
 write_wav(os.path.join(ASSETS, 'gameover.wav'), gameover_sound())
 print("done")

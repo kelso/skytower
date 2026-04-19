@@ -4,6 +4,7 @@ use macroquad::prelude::*;
 #[derive(Clone)]
 struct Sounds {
     jump: Sound,
+    megajump: Sound,
     gameover: Sound,
 }
 
@@ -132,7 +133,11 @@ impl Game {
             self.player.on_ground = false;
             self.last_jump_dir = dir;
             self.space_held_continuously = true;
-            play_sound_once(&self.sounds.jump);
+            if self.jump_combo > 0 {
+                play_sound_once(&self.sounds.megajump);
+            } else {
+                play_sound_once(&self.sounds.jump);
+            }
         }
 
         self.player.vel.y += GRAVITY * dt;
@@ -250,6 +255,7 @@ fn window_conf() -> Conf {
 async fn main() {
     let sounds = Sounds {
         jump: load_sound("assets/jump.wav").await.unwrap(),
+        megajump: load_sound("assets/megajump.wav").await.unwrap(),
         gameover: load_sound("assets/gameover.wav").await.unwrap(),
     };
     let music = load_sound("assets/music.wav").await.unwrap();
