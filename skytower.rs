@@ -26,6 +26,9 @@ const MAX_H_GAP: f32 = 140.0;
 const SCROLL_SPEED: f32 = 80.0;
 const SCROLL_ACCEL: f32 = 2.0;
 
+const JUMP_COMBO_BONUS: f32 = 0.35;
+const JUMP_COMBO_MAX: i32 = 3;
+
 struct Player {
     pos: Vec2,
     vel: Vec2,
@@ -46,6 +49,9 @@ struct Game {
     game_over: bool,
     score: i32,
     sounds: Sounds,
+    jump_combo: i32,
+    last_jump_dir: i32,
+    space_held_continuously: bool,
 }
 
 impl Game {
@@ -85,6 +91,9 @@ impl Game {
             game_over: false,
             score: 0,
             sounds,
+            jump_combo: 0,
+            last_jump_dir: 0,
+            space_held_continuously: false,
         }
     }
 
@@ -96,17 +105,33 @@ impl Game {
             return;
         }
 
-        if is_key_down(KeyCode::Left) {
-            self.player.vel.x = -MOVE_SPEED;
+        let dir = if is_key_down(KeyCode::Left) {
+            -1
         } else if is_key_down(KeyCode::Right) {
-            self.player.vel.x = MOVE_SPEED;
+            1
         } else {
-            self.player.vel.x = 0.0;
+            0
+        };
+
+        self.player.vel.x = dir as f32 * MOVE_SPEED;
+
+        if !is_key_down(KeyCode::Space) {
+            self.space_held_continuously = false;
         }
 
         if is_key_down(KeyCode::Space) && self.player.on_ground {
-            self.player.vel.y = JUMP_VEL;
+            let combo_active =
+                self.space_held_continuously && dir != 0 && dir == self.last_jump_dir;
+            self.jump_combo = if combo_active {
+                (self.jump_combo + 1).min(JUMP_COMBO_MAX)
+            } else {
+                0
+            };
+            let multiplier = 1.0 + JUMP_COMBO_BONUS * self.jump_combo as f32;
+            self.player.vel.y = JUMP_VEL * multiplier;
             self.player.on_ground = false;
+            self.last_jump_dir = dir;
+            self.space_held_continuously = true;
             play_sound_once(&self.sounds.jump);
         }
 
